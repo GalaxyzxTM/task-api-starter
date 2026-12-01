@@ -1,0 +1,39 @@
+# CI: every PR to main and every push to main must pass lint and tests.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    # A fresh GitHub-hosted Ubuntu VM per run: nothing from a developer's machine leaks in.
+    runs-on: ubuntu-latest
+    steps:
+      # Get the repo's files at the commit being tested.
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Same Python minor version as local development (3.12), so CI and laptops agree.
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Dev requirements include the app's requirements plus pytest, httpx and ruff.
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      # Same commands as local runs (README), so a local pass predicts a CI pass.
+      - name: Lint (ruff)
+        run: python -m ruff check .
+
+      - name: Tests (pytest)
+        run: python -m pytest -v
+
+      # Docker build smoke check is added together with the Dockerfile (PR #2);
+      # adding it now would fail CI for a missing file, not for a real problem.
