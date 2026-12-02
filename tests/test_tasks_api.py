@@ -65,6 +65,15 @@ def test_update_status_to_done_is_saved(client):
     assert client.get("/tasks").json()[0]["status"] == "done"
 
 
+def test_update_status_to_in_progress_is_saved(client):
+    # Spec: in_progress is the third valid status -> 200 and the change is stored.
+    task = create_task(client)
+    response = client.patch(f"/tasks/{task['id']}", json={"status": "in_progress"})
+    assert response.status_code == 200
+    assert response.json()["status"] == "in_progress"
+    assert client.get("/tasks").json()[0]["status"] == "in_progress"
+
+
 def test_update_rejects_invalid_status(client):
     # Spec: valid statuses are todo, in_progress, done -> anything else is 422, task unchanged.
     task = create_task(client)
