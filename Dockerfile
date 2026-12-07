@@ -12,7 +12,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 
 # The default SQLite URL is ./data/tasks.db; SQLite creates the file but not its folder, so startup fails without it.
-RUN mkdir -p data
+# Run as a non-root user: only data/ belongs to it, so the app code stays read-only for the running process.
+RUN useradd --no-create-home appuser && mkdir -p data && chown appuser:appuser data
+USER appuser
 
 # Listen on all interfaces (0.0.0.0) so the port published with -p reaches the app; 8000 must match -p.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
