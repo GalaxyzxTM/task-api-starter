@@ -35,5 +35,6 @@ jobs:
       - name: Tests (pytest)
         run: python -m pytest -v
 
-      # Docker build smoke check is added together with the Dockerfile (PR #2);
-      # adding it now would fail CI for a missing file, not for a real problem.
+      # Proves the Dockerfile still builds (e.g. layer order, requirements); build only, nothing is published.
+      - name: Docker build
+        run: docker build -t task-api:ci .
