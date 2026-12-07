@@ -1,0 +1,6 @@
+# Kept out of the build context: local environment, history, databases and secrets.
+.venv
+.git
+*.db
+.env
+__pycache__
