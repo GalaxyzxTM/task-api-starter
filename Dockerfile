@@ -5,8 +5,8 @@ FROM python:3.12-slim
 WORKDIR /app
 
 # Dependencies first: this layer is cached and rebuilt only when requirements.txt changes.
-RUN pip install --no-cache-dir -r requirements.txt
 COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 # App code last: it changes most often, so a code edit reuses the cached install above.
 COPY app ./app
