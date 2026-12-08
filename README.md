@@ -41,9 +41,28 @@ curl -i -X DELETE http://127.0.0.1:8000/tasks/1
 ```
 `PATCH` and `DELETE` on id 1 work only if id 1 exists. Check IDs via GET /tasks.
 
-## PostgreSQL option
-You must run a PostgreSQL service **separately** (later via Compose in the assignment).
-Set `DATABASE_URL` in Ubuntu shell before starting app:
+## Docker Compose (API + PostgreSQL)
+Requires Docker with Compose v2 (`docker compose version`). From the project root:
+```bash
+cp .env.example .env        # then set your own POSTGRES_PASSWORD in .env (letters and digits)
+docker compose up -d --build
+docker compose ps           # db = (healthy), api = Up
+curl -i -X POST http://127.0.0.1:8000/tasks -H 'Content-Type: application/json' -d '{"title":"Persist me"}'
+curl -i http://127.0.0.1:8000/tasks
+```
+- `db`: official `postgres:17`, healthcheck with `pg_isready`, data in the named volume `pgdata`. Its port is not
+  published; only the API reaches it, on the Compose network.
+- `api`: built from the `Dockerfile`, on port 8000. It connects to host `db` (the service name) and starts only
+  after `db` is healthy.
+- `docker compose down` removes the containers and keeps the data; `docker compose up -d` brings it back.
+  `docker compose down -v` also **deletes the volume and all tasks**.
+- PostgreSQL sets the password only when the volume is first created. After changing `POSTGRES_PASSWORD`, reset with
+  `docker compose down -v` (this deletes the data).
+- API does not start: `docker compose logs api`. `failed to resolve host` = wrong host in `DATABASE_URL` (must be `db`).
+- `/health` only shows the API is running; it does not check the database. Use `POST`/`GET /tasks` for that.
+
+## PostgreSQL without Compose
+Run a PostgreSQL service separately and set `DATABASE_URL` in the Ubuntu shell before starting the app:
 ```bash
 export DATABASE_URL='postgresql+psycopg://taskuser:YOUR_PASSWORD@localhost:5432/taskdb'
 python -m uvicorn app.main:app --reload

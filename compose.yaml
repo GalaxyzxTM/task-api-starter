@@ -1,0 +1,34 @@
+# API + PostgreSQL. Values come from a local .env file (copy .env.example; .env is never committed).
+services:
+  db:
+    # Official image, major version pinned here only. 17 keeps its data in /var/lib/postgresql/data (18 moved it).
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    # Named volume: the data survives "docker compose down" (only "down -v" deletes it).
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # "healthy" only once PostgreSQL accepts connections; $$ = read inside the container, not by Compose.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # No published port: only services on the Compose network reach the database.
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    # Host "db" = the service name above; inside a container, "localhost" is the api container itself.
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    # Start only after the database passes its healthcheck: the API creates its tables at startup.
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
